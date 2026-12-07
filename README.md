@@ -61,6 +61,7 @@ del documento: *"No intentes construir todas las capas a la vez."* Ver
 | **Agent Scheduler** (`agent/`) | Real. `Scheduler.RunSwarm` corre tareas con concurrencia acotada (goroutines + semáforo), nunca un proceso permanente por instancia. Sin Executive Agent real todavía (ver "Roadmap completo"). |
 | **Capability Registry** (`capability/`) | Real como registro/matching en memoria, y con un caso real de descubrimiento automático: `capability.DeriveFromManifest` lee el `plugin.yaml` REAL de un plugin (`resources[].crud` + `actions[]`) y arma sus capabilities sin inventar nada — `runtime.Build` lo usa para poblar el Registry solo con los plugins que un `Import(...)` trajo con route LOCAL (ver `runtime.discoverImportedPlugins`). Lo que sigue faltando: un plugin de route git (sin clonar) o uno instalado directo en `asterion-core` sin pasar por `Import(...)`. |
 | **Experience Store** (`experience/`) | Real. Acumula un `Record` por ciclo cognitivo (goal, neurona usada, resultado, error, duración). Nadie lee estos datos para influir routing todavía — ver "Roadmap completo". |
+| **AGCA Evolution** (`evolution/`) | Real y separado del runtime y del gate de políticas. Gestiona propuestas, experimentos comparativos, evaluación determinista con guardrails, versionado, aprobación humana, promoción y rollback auditados. No ejecuta nada: una promoción mueve un puntero de versión. Ver [`docs/evolution.md`](docs/evolution.md). |
 | **Runtime / ciclo cognitivo** (`runtime/`) | Real. `Build` arma una Intelligence completa desde un `agcaspec.Spec`; `RunCognitiveCycle` corre perceive → match de neurona → merge en el grafo → experience, siguiendo el pseudocódigo del Apéndice C del paper — acotado a UNA capability de neurona explícita (sin planner que la infiera del goal). |
 | **Bot** (`bot/`) | Real pero mínimo: una interfaz nombrada hacia una Intelligence (§ 16 del paper: "nunca una inteligencia separada por defecto"). `asterion graph bot run` es una REPL de terminal real. |
 | **Compilador `.asterion` → Spec** (`compiler/`) | Real. Parsea + compila vía `asterion-language/parser` + `asterion-language/agcaspec` — nunca reimplementa lexer/parser acá. |
@@ -226,6 +227,21 @@ donde cada línea es un goal nuevo.
   donde SÍ hace falta: un plugin todavía no resoluble localmente (route
   de git sin clonar).
 
+## AGCA Evolution
+
+`evolution/` es el plano de control de cambios de una Intelligence, separado
+del núcleo de ejecución y de las políticas de seguridad. Su trabajo es
+gestionar propuestas, experimentos, evaluación comparativa, versionado,
+promoción y reversión — nunca ejecutar una acción ni saltarse el gate de
+políticas. Una versión puede promoverse solo con evidencia suficiente,
+guardrails de regresión y, si la política lo exige, aprobación humana.
+
+> Esto habilita automejoramiento controlado; no implica AGI ni mejora
+> indefinida. Es una base de investigación con límites explícitos.
+
+Ver [`docs/evolution.md`](docs/evolution.md) para el ciclo de vida, la API y
+los límites.
+
 ## Roadmap completo (los 16 milestones del § 28 del paper)
 
 El paper ("Camino a la AGI") define su propio orden de implementación
@@ -274,6 +290,7 @@ runtime/      Arma una Intelligence completa + RunCognitiveCycle
 bot/          Interfaz nombrada hacia una Intelligence ya construida
 tool/         Contratos de capability + Registry + frontera contra ejecución arbitraria
 cognition/    Vector, Decision, Experience, evaluación multi-fuente, certeza por contexto, persistencia
+evolution/    AGCA Evolution: propuestas, experimentos, evaluación, versiones, promoción y rollback
 ```
 
 El ejemplo real (con un bot) vive en
